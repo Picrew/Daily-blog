@@ -1,0 +1,3 @@
+display_name: Prompt Editorial
+short_description: Daily Blog prompt templates for scoring, synthesis, highlights, and style guard.
+default_prompt: Refine Daily Blog prompts while preserving output schema, placeholders, and conservative Chinese editorial tone.

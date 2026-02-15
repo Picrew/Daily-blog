@@ -1,0 +1,49 @@
+{
+  "date": "2026-02-15",
+  "rangeHours": 48,
+  "topN": 12,
+  "language": "zh",
+  "highlights": "测试看点",
+  "generatedAt": "2026-02-15T10:00:00.000Z",
+  "stats": {
+    "sourceCount": 90,
+    "successSourceCount": 70,
+    "fetchedCount": 1000,
+    "filteredCount": 30,
+    "selectedCount": 1
+  },
+  "items": [
+    {
+      "id": "x-1",
+      "sourceId": "simonwillison-net",
+      "sourceName": "simonwillison.net",
+      "sourceUrl": "https://simonwillison.net",
+      "title": "Sample title",
+      "link": "https://simonwillison.net/sample",
+      "publishedAt": "2026-02-15T08:00:00.000Z",
+      "excerpt": "sample excerpt",
+      "contentHash": "h1",
+      "scoreBreakdown": {
+        "relevance": 8,
+        "depth": 7,
+        "timeliness": 8,
+        "originality": 7
+      },
+      "totalScore": 7.7,
+      "category": "ai-ml",
+      "keywords": ["llm"],
+      "titleZh": "测试标题",
+      "summary": "测试摘要",
+      "reason": "测试理由",
+      "reasonEvidence": ["证据"],
+      "linkAnalysis": {
+        "whyRead": "why",
+        "keyEvidence": ["e1"],
+        "credibilitySignals": ["c1"],
+        "targetReaders": ["r1"],
+        "caveats": ["v1"]
+      },
+      "readingTimeMinutes": 3
+    }
+  ]
+}

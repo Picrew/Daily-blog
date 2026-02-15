@@ -1,0 +1,12 @@
+{
+  "name": "@daily-blog/feeds",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@daily-blog/core": "workspace:*",
+    "fast-xml-parser": "^4.5.0"
+  },
+  "exports": "./src/index.ts",
+  "types": "./src/index.ts"
+}

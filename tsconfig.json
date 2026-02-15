@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "@daily-blog/core": ["packages/core/src/index.ts"],
+      "@daily-blog/feeds": ["packages/feeds/src/index.ts"],
+      "@daily-blog/ai": ["packages/ai/src/index.ts"],
+      "@daily-blog/storage": ["packages/storage/src/index.ts"],
+      "@daily-blog/config": ["packages/config/src/index.ts"]
+    },
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "types": ["node", "vitest/globals"]
+  },
+  "include": ["apps", "packages", "tests", "vitest.config.ts"]
+}

@@ -1,0 +1,36 @@
+{
+  "targetTopN": 12,
+  "minCandidates": 18,
+  "windowHoursSequence": [48, 72, 96],
+  "minSuccessRatio": 0.65,
+  "lowCoverageMode": "warn",
+  "fetchRetries": 2,
+  "cacheTtlHours": 72,
+  "maxPerSource": 2,
+  "eligibility": {
+    "relevanceMin": 6,
+    "depthMin": 5,
+    "timelinessMin": 5
+  },
+  "categoryMix": {
+    "techMinRatio": 0.6,
+    "broadMaxRatio": 0.4,
+    "techCategories": ["ai-ml", "security", "engineering", "tools"],
+    "broadCategories": ["opinion", "other"]
+  },
+  "ai": {
+    "scoringBatchSize": 10,
+    "scoringConcurrency": 4,
+    "synthesisBatchSize": 6,
+    "synthesisConcurrency": 3,
+    "styleGuardConcurrency": 2,
+    "requestTimeoutMs": 90000,
+    "providerLimits": {
+      "openrouter": 4,
+      "siliconflow": 4,
+      "deepseek": 4,
+      "moonshot": 3,
+      "minimax": 2
+    }
+  }
+}

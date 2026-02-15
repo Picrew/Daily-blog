@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>RDF Feed</title>
+  </channel>
+  <item>
+    <title>RDF Entry</title>
+    <link>https://example.com/rdf-entry</link>
+    <dc:date>2026-02-15T00:00:00Z</dc:date>
+    <description><![CDATA[RDF body]]></description>
+  </item>
+</rdf:RDF>

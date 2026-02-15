@@ -1,0 +1,48 @@
+{
+  "exact": {
+    "deepseek-chat": "deepseek",
+    "deepseek-reasoner": "deepseek",
+    "MiniMax-M2.1": "minimax",
+    "MiniMax-M2.5": "minimax",
+    "MiniMax-Text-01": "minimax",
+    "kimi-k2": "moonshot",
+    "kimi-k2.5": "moonshot"
+  },
+  "prefix": [
+    {
+      "value": "kimi-",
+      "provider": "moonshot"
+    },
+    {
+      "value": "Qwen/",
+      "provider": "siliconflow"
+    },
+    {
+      "value": "THUDM/",
+      "provider": "siliconflow"
+    },
+    {
+      "value": "moonshotai/",
+      "provider": "siliconflow"
+    },
+    {
+      "value": "deepseek-ai/",
+      "provider": "siliconflow"
+    },
+    {
+      "value": "zai-org/",
+      "provider": "siliconflow"
+    },
+    {
+      "value": "Pro/",
+      "provider": "siliconflow"
+    }
+  ],
+  "contains": [
+    {
+      "value": "/",
+      "provider": "openrouter"
+    }
+  ],
+  "default": "openrouter"
+}

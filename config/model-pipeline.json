@@ -1,0 +1,9 @@
+{
+  "scoringModel": "deepseek-chat",
+  "summaryModel": "kimi-k2.5",
+  "insightModel": "kimi-k2.5",
+  "fallbackModels": [
+    "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "openai/gpt-4o-2024-11-20"
+  ]
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Sample Atom</title>
+  <entry>
+    <title>Atom Item</title>
+    <link href="https://example.com/atom" rel="alternate"/>
+    <updated>2026-02-14T06:00:00Z</updated>
+    <summary><![CDATA[<p>Gamma content.</p>]]></summary>
+  </entry>
+</feed>

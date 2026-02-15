@@ -1,0 +1,21 @@
+{
+  "name": "daily-blog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Daily Chinese digest from Karpathy's top 90 blogs",
+  "license": "MIT",
+  "packageManager": "pnpm@9.10.0",
+  "scripts": {
+    "digest": "pnpm --filter @daily-blog/runner digest --date today",
+    "digest:dry": "pnpm --filter @daily-blog/runner digest --date today --dry-run",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "pnpm --filter @daily-blog/web build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

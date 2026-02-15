@@ -1,0 +1,11 @@
+{
+  "name": "@daily-blog/storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@daily-blog/core": "workspace:*"
+  },
+  "exports": "./src/index.ts",
+  "types": "./src/index.ts"
+}
