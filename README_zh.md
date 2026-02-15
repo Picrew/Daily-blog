@@ -140,23 +140,6 @@ pnpm --filter @daily-blog/runner digest --date today --ai-backend python --model
   - 关注 `runtimeMetrics.aiCalls.synthesisFallbackCount`
   - 下调 synthesis batch 或更换更稳定的 summary 模型
 
-## Git 提交规范（建议）
-
-应该提交：
-
-- `apps/`、`packages/` 下的源码
-- 配置模板（`config/`、`.env.example`）
-- 文档与 Prompt Skill（`docs/`、`skills/`）
-- 测试与测试夹具（`tests/`）
-
-不应该提交：
-
-- 密钥与本地环境（`.env`、各 provider key）
-- 运行产物（`content/digests/*`、`content/cache/*`）
-- 本地开发产物（`.venv`、IDE 配置、日志）
-
-需要示例数据时，请放在 `tests/fixtures/`，不要放到 `content/`。
-
 ## License
 
 MIT

@@ -140,23 +140,6 @@ pnpm --filter @daily-blog/runner digest --date today --ai-backend python --model
   - inspect `runtimeMetrics.aiCalls.synthesisFallbackCount`
   - lower synthesis batch size or switch to a more stable summary model
 
-## Git Hygiene (Commit Policy)
-
-Commit:
-
-- source code under `apps/`, `packages/`
-- config templates (`config/`, `.env.example`)
-- docs and prompt skill files (`docs/`, `skills/`)
-- tests and fixtures (`tests/`)
-
-Do not commit:
-
-- secrets (`.env`, provider keys)
-- runtime artifacts (`content/digests/*`, `content/cache/*`)
-- local environments (`.venv`, IDE files, logs)
-
-If you need reproducible sample content for tests, put it in `tests/fixtures/` instead of `content/`.
-
 ## License
 
 MIT

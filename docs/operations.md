@@ -49,11 +49,6 @@ pnpm --filter @daily-blog/runner digest --date today --dry-run
 - `content/digests/YYYY-MM-DD.report.json`
 - `content/digests/index.json`
 
-## Git Notes
-
-- `content/digests/*` and `content/cache/*` are runtime outputs and should stay out of commits.
-- Keep reusable samples in `tests/fixtures/` if needed for CI or docs.
-
 ## Common Issues
 
 - `python-worker-timeout`: increase `ai.requestTimeoutMs` and reduce synthesis concurrency.
