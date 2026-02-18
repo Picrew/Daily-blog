@@ -1,5 +1,7 @@
 import {
   estimateReadingTimeMinutes,
+  languageFamily,
+  normalizeLanguageTag,
   weightedScore,
   type DigestItem,
   type RawArticle,
@@ -50,17 +52,35 @@ export interface HighlightsResult {
   fallbackUsed: boolean;
 }
 
-const FALLBACK_REASON_TEMPLATES = [
-  '内容覆盖了可验证的技术事实与实现细节，适合作为快速判断是否深读的入口。',
-  '文章提供了明确的问题背景和方法线索，便于技术读者高效评估价值。',
-  '该内容保留了关键工程信息，可用于后续深入阅读前的优先级判断。'
-];
+const FALLBACK_REASON_TEMPLATES = {
+  zh: [
+    '内容覆盖了可验证的技术事实与实现细节，适合作为快速判断是否深读的入口。',
+    '文章提供了明确的问题背景和方法线索，便于技术读者高效评估价值。',
+    '该内容保留了关键工程信息，可用于后续深入阅读前的优先级判断。'
+  ],
+  en: [
+    'The piece includes verifiable technical details and implementation signals for quick triage.',
+    'It outlines a clear problem context and method path that supports fast engineering evaluation.',
+    'The content captures concrete engineering evidence and helps prioritize deeper reading.'
+  ]
+} as const;
 
-const FALLBACK_WHYREAD_TEMPLATES = [
-  '可用于快速确认该主题的核心结论与工程取舍。',
-  '适合用来建立问题上下文，再决定是否投入深读时间。',
-  '有助于把握该方向的实现思路与风险边界。'
-];
+const FALLBACK_WHYREAD_TEMPLATES = {
+  zh: [
+    '可用于快速确认该主题的核心结论与工程取舍。',
+    '适合用来建立问题上下文，再决定是否投入深读时间。',
+    '有助于把握该方向的实现思路与风险边界。'
+  ],
+  en: [
+    'Useful for quickly verifying key conclusions and engineering tradeoffs on this topic.',
+    'Helps establish context before deciding whether to invest in a full read.',
+    'Clarifies practical implementation direction and key risk boundaries.'
+  ]
+} as const;
+
+function langMode(language: string): 'zh' | 'en' {
+  return languageFamily(language) === 'zh' ? 'zh' : 'en';
+}
 
 function clampScore(input: number): number {
   return Math.max(1, Math.min(10, Math.round(input)));
@@ -127,32 +147,51 @@ function normalizeExcerpt(text: string): string {
   return trimmed.slice(0, 240);
 }
 
-function fallbackSummary(base: ScoredArticle): string {
+function fallbackSummary(base: ScoredArticle, language: string): string {
+  const mode = langMode(language);
   const excerpt = normalizeExcerpt(base.excerpt);
   if (!excerpt) {
+    if (mode === 'en') {
+      return `${base.title} provides a clear problem setup. Verify source details before deep reading.`;
+    }
     return `${base.title} 提供了明确的问题背景，建议结合原文核对细节后再深入阅读。`;
   }
 
+  if (mode === 'en') {
+    return `${excerpt} The excerpt helps establish context and implementation direction. Confirm details in the source post.`;
+  }
   return `${excerpt} 文中信息可用于快速理解问题背景与实现路径，建议结合原文补充上下文。`;
 }
 
-function fallbackDigestItem(base: ScoredArticle, rowIndex: number): DigestItem {
+function fallbackDigestItem(base: ScoredArticle, rowIndex: number, language: string): DigestItem {
+  const mode = langMode(language);
   const evidence = normalizeExcerpt(base.excerpt) || base.title;
-  const reason = FALLBACK_REASON_TEMPLATES[rowIndex % FALLBACK_REASON_TEMPLATES.length] ?? FALLBACK_REASON_TEMPLATES[0]!;
-  const whyRead = FALLBACK_WHYREAD_TEMPLATES[rowIndex % FALLBACK_WHYREAD_TEMPLATES.length] ?? FALLBACK_WHYREAD_TEMPLATES[0]!;
+  const reasonTemplates = mode === 'en' ? FALLBACK_REASON_TEMPLATES.en : FALLBACK_REASON_TEMPLATES.zh;
+  const whyReadTemplates = mode === 'en' ? FALLBACK_WHYREAD_TEMPLATES.en : FALLBACK_WHYREAD_TEMPLATES.zh;
+  const reason = reasonTemplates[rowIndex % reasonTemplates.length] ?? reasonTemplates[0]!;
+  const whyRead = whyReadTemplates[rowIndex % whyReadTemplates.length] ?? whyReadTemplates[0]!;
 
   return {
     ...base,
     titleZh: base.title,
-    summary: fallbackSummary(base),
+    summary: fallbackSummary(base, language),
     reason,
     reasonEvidence: [evidence],
     linkAnalysis: {
       whyRead,
       keyEvidence: [evidence],
-      credibilitySignals: [`来源：${base.sourceName}`, `发布时间：${base.publishedAt.slice(0, 10)}`],
-      targetReaders: ['工程师', '技术团队负责人'],
-      caveats: ['该条目由结构化兜底生成，建议以原文为准。']
+      credibilitySignals:
+        mode === 'en'
+          ? [`Source: ${base.sourceName}`, `Published: ${base.publishedAt.slice(0, 10)}`]
+          : [`来源：${base.sourceName}`, `发布时间：${base.publishedAt.slice(0, 10)}`],
+      targetReaders:
+        mode === 'en'
+          ? ['Engineers', 'Technical leads']
+          : ['工程师', '技术团队负责人'],
+      caveats:
+        mode === 'en'
+          ? ['This entry used deterministic fallback text. Validate details in the original post.']
+          : ['该条目由结构化兜底生成，建议以原文为准。']
     },
     readingTimeMinutes: estimateReadingTimeMinutes(`${base.title} ${base.excerpt}`)
   };
@@ -162,8 +201,10 @@ export async function scoreArticlesDetailed(
   articles: RawArticle[],
   client: TextCompletionClient,
   modelConfig: PipelineConfig,
-  options?: Partial<AiExecutionPolicy>
+  options?: Partial<AiExecutionPolicy>,
+  language = 'zh-CN'
 ): Promise<{ items: ScoredArticle[]; metrics: ScoreMetrics }> {
+  const normalizedLanguage = normalizeLanguageTag(language);
   const execution = policyWithDefaults(options);
   const byIndex = new Map<number, ScoreRecord>();
   const batches = chunk(
@@ -179,7 +220,7 @@ export async function scoreArticlesDetailed(
 
   await mapConcurrent(batches, execution.scoringConcurrency, async (batch) => {
     try {
-      const prompt = buildScoringPrompt(batch);
+      const prompt = buildScoringPrompt(batch, normalizedLanguage);
       const response = await client.completeWithFallback(
         modelConfig.scoringModel,
         modelConfig.fallbackModels,
@@ -246,9 +287,10 @@ export async function scoreArticles(
   articles: RawArticle[],
   client: TextCompletionClient,
   modelConfig: PipelineConfig,
-  options?: Partial<AiExecutionPolicy>
+  options?: Partial<AiExecutionPolicy>,
+  language = 'zh-CN'
 ): Promise<ScoredArticle[]> {
-  const result = await scoreArticlesDetailed(articles, client, modelConfig, options);
+  const result = await scoreArticlesDetailed(articles, client, modelConfig, options, language);
   return result.items;
 }
 
@@ -256,9 +298,10 @@ export async function synthesizeItems(
   articles: ScoredArticle[],
   client: TextCompletionClient,
   modelConfig: PipelineConfig,
-  options?: Partial<AiExecutionPolicy>
+  options?: Partial<AiExecutionPolicy>,
+  language = 'zh-CN'
 ): Promise<DigestItem[]> {
-  const { items } = await synthesizeItemsDetailed(articles, client, modelConfig, options);
+  const { items } = await synthesizeItemsDetailed(articles, client, modelConfig, options, language);
   return items;
 }
 
@@ -266,8 +309,11 @@ export async function synthesizeItemsDetailed(
   articles: ScoredArticle[],
   client: TextCompletionClient,
   modelConfig: PipelineConfig,
-  options?: Partial<AiExecutionPolicy>
+  options?: Partial<AiExecutionPolicy>,
+  language = 'zh-CN'
 ): Promise<SynthesisResult> {
+  const normalizedLanguage = normalizeLanguageTag(language);
+  const en = langMode(normalizedLanguage) === 'en';
   const execution = policyWithDefaults(options);
   const result = new Map<number, DigestItem>();
   const warnings: string[] = [];
@@ -315,7 +361,7 @@ export async function synthesizeItemsDetailed(
       if (!base) return;
       warnings.push(`synthesis fallback: index=${rowIndex}, reason=${reason}`);
       metrics.fallbackCount += 1;
-      result.set(rowIndex, fallbackDigestItem(base, rowIndex));
+      result.set(rowIndex, fallbackDigestItem(base, rowIndex, normalizedLanguage));
     };
 
     const applyParsedRows = (rows: ReturnType<typeof synthesisSchema.parse>['results'], allowed: Set<number>): void => {
@@ -348,7 +394,7 @@ export async function synthesizeItemsDetailed(
     };
 
     try {
-      const prompt = buildSynthesisPrompt(batch);
+      const prompt = buildSynthesisPrompt(batch, normalizedLanguage);
       const raw = await client.completeWithFallback(
         modelConfig.summaryModel,
         modelConfig.fallbackModels,
@@ -364,7 +410,11 @@ export async function synthesizeItemsDetailed(
         const parsed = parsePayload(raw);
         applyParsedRows(parsed.results, expectedIndexes);
       } catch {
-        const retryPrompt = `${prompt}\n\n上一次输出不是合法 JSON。请严格只输出 JSON，禁止任何额外文本。`;
+        const retryPrompt = `${prompt}\n\n${
+          en
+            ? 'Your previous output was not valid JSON. Return strict JSON only with no extra text.'
+            : '上一次输出不是合法 JSON。请严格只输出 JSON，禁止任何额外文本。'
+        }`;
         const retried = await client.completeWithFallback(
           modelConfig.summaryModel,
           modelConfig.fallbackModels,
@@ -384,7 +434,11 @@ export async function synthesizeItemsDetailed(
       const missingIndexes = [...expectedIndexes].filter((idx) => !emitted.has(idx));
       if (missingIndexes.length > 0) {
         const missingRows = batch.filter((row) => missingIndexes.includes(row.index));
-        const missingPrompt = `${buildSynthesisPrompt(missingRows)}\n\n你刚才遗漏了部分 index。只输出这些 index 的 JSON 结果，不要重复其它 index。`;
+        const missingPrompt = `${buildSynthesisPrompt(missingRows, normalizedLanguage)}\n\n${
+          en
+            ? 'You missed some indexes. Output JSON for only these indexes. Do not repeat other indexes.'
+            : '你刚才遗漏了部分 index。只输出这些 index 的 JSON 结果，不要重复其它 index。'
+        }`;
 
         try {
           const secondRaw = await client.completeWithFallback(
@@ -428,10 +482,12 @@ export async function generateHighlightsDetailed(
   items: ScoredArticle[],
   rawItems: RawArticle[],
   client: TextCompletionClient,
-  modelConfig: PipelineConfig
+  modelConfig: PipelineConfig,
+  language = 'zh-CN'
 ): Promise<HighlightsResult> {
+  const normalizedLanguage = normalizeLanguageTag(language);
   try {
-    const prompt = buildHighlightsPrompt(items);
+    const prompt = buildHighlightsPrompt(items, normalizedLanguage);
     const text = await client.completeWithFallback(
       modelConfig.insightModel,
       modelConfig.fallbackModels,
@@ -446,7 +502,7 @@ export async function generateHighlightsDetailed(
     const cleaned = text.trim();
     if (cleaned.length < 30) {
       return {
-        text: buildLocalFallbackHighlights(rawItems),
+        text: buildLocalFallbackHighlights(rawItems, normalizedLanguage),
         fallbackUsed: true
       };
     }
@@ -457,7 +513,7 @@ export async function generateHighlightsDetailed(
     };
   } catch {
     return {
-      text: buildLocalFallbackHighlights(rawItems),
+      text: buildLocalFallbackHighlights(rawItems, normalizedLanguage),
       fallbackUsed: true
     };
   }
@@ -467,9 +523,10 @@ export async function generateHighlights(
   items: ScoredArticle[],
   rawItems: RawArticle[],
   client: TextCompletionClient,
-  modelConfig: PipelineConfig
+  modelConfig: PipelineConfig,
+  language = 'zh-CN'
 ): Promise<string> {
-  const result = await generateHighlightsDetailed(items, rawItems, client, modelConfig);
+  const result = await generateHighlightsDetailed(items, rawItems, client, modelConfig, language);
   return result.text;
 }
 
@@ -503,19 +560,32 @@ export function buildDryRunScore(articles: RawArticle[]): ScoredArticle[] {
   });
 }
 
-export function buildDryRunSynthesis(items: ScoredArticle[]): DigestItem[] {
+export function buildDryRunSynthesis(items: ScoredArticle[], language = 'zh-CN'): DigestItem[] {
+  const mode = langMode(language);
+  const reasonTemplates = mode === 'en' ? FALLBACK_REASON_TEMPLATES.en : FALLBACK_REASON_TEMPLATES.zh;
+  const whyReadTemplates = mode === 'en' ? FALLBACK_WHYREAD_TEMPLATES.en : FALLBACK_WHYREAD_TEMPLATES.zh;
+
   return items.map((item, index) => ({
     ...item,
     titleZh: item.title,
-    summary: fallbackSummary(item),
-    reason: FALLBACK_REASON_TEMPLATES[index % FALLBACK_REASON_TEMPLATES.length] ?? FALLBACK_REASON_TEMPLATES[0]!,
+    summary: fallbackSummary(item, language),
+    reason: reasonTemplates[index % reasonTemplates.length] ?? reasonTemplates[0]!,
     reasonEvidence: [normalizeExcerpt(item.excerpt) || item.title],
     linkAnalysis: {
-      whyRead: FALLBACK_WHYREAD_TEMPLATES[index % FALLBACK_WHYREAD_TEMPLATES.length] ?? FALLBACK_WHYREAD_TEMPLATES[0]!,
+      whyRead: whyReadTemplates[index % whyReadTemplates.length] ?? whyReadTemplates[0]!,
       keyEvidence: [normalizeExcerpt(item.excerpt) || item.title],
-      credibilitySignals: [`来源：${item.sourceName}`, `发布时间：${item.publishedAt.slice(0, 10)}`],
-      targetReaders: ['后端工程师', 'AI 工程师'],
-      caveats: ['建议结合原文确认上下文。']
+      credibilitySignals:
+        mode === 'en'
+          ? [`Source: ${item.sourceName}`, `Published: ${item.publishedAt.slice(0, 10)}`]
+          : [`来源：${item.sourceName}`, `发布时间：${item.publishedAt.slice(0, 10)}`],
+      targetReaders:
+        mode === 'en'
+          ? ['Backend engineers', 'AI engineers']
+          : ['后端工程师', 'AI 工程师'],
+      caveats:
+        mode === 'en'
+          ? ['Confirm full context in the source article.']
+          : ['建议结合原文确认上下文。']
     },
     readingTimeMinutes: estimateReadingTimeMinutes(item.excerpt)
   }));

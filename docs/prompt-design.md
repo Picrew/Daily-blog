@@ -11,13 +11,19 @@ Missing files fall back to built-in templates, and fallback events are recorded 
 
 ## Stage-2 Synthesis
 
-- Goal: Chinese editorial-quality summary and structured link analysis.
+- Goal: editorial-quality summary and structured link analysis in the selected output language.
 - Output fields: `titleZh`, `summary`, `reason`, `linkAnalysis.*`.
 - Style guard:
   - no empty praise
   - no generic AI slogans
   - no unsupported factual claims
   - no non-JSON wrappers
+
+## Language Strategy
+
+- CLI accepts `-zh`, `-en`, and `--lang <tag>`.
+- Runtime tries prompt files in this order: exact tag -> short tag -> `en` -> `zh`.
+- If no file exists, built-in templates are used and a warning is recorded in `report.json`.
 
 ## Highlights
 

@@ -78,7 +78,7 @@ export interface DailyDigest {
   date: string;
   rangeHours: number;
   topN: number;
-  language: 'zh';
+  language: string;
   highlights: string;
   generatedAt: string;
   stats: {

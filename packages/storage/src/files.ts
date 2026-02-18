@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
   generateDigestMarkdown,
+  languageFamily,
   type DailyDigest,
   type DailyDigestIndexEntry,
   type DailyDigestRunReport
@@ -29,6 +30,7 @@ async function readIndex(indexPath: string): Promise<DigestIndex> {
 }
 
 function buildEntry(digest: DailyDigest): DailyDigestIndexEntry {
+  const en = languageFamily(digest.language) !== 'zh';
   const keywords = new Map<string, number>();
   const sources = new Map<string, number>();
 
@@ -41,7 +43,7 @@ function buildEntry(digest: DailyDigest): DailyDigestIndexEntry {
 
   return {
     date: digest.date,
-    title: `Daily Blog 精选 ${digest.date}`,
+    title: en ? `Daily Blog Digest ${digest.date}` : `Daily Blog 精选 ${digest.date}`,
     itemCount: digest.items.length,
     generatedAt: digest.generatedAt,
     topTags: [...keywords.entries()]

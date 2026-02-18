@@ -58,4 +58,34 @@ describe('prompt loader', () => {
       process.env.INIT_CWD = oldInitCwd;
     }
   });
+
+  it('loads english prompt template when language is en', async () => {
+    const oldInitCwd = process.env.INIT_CWD;
+    const dir = await mkdtemp(join(tmpdir(), 'daily-blog-prompt-en-'));
+    const refs = join(dir, 'skills/prompt-editorial/references');
+    await mkdir(refs, { recursive: true });
+    await writeFile(join(refs, 'scoring.en.md'), 'EN SCORE {{ARTICLES_BLOCK}}', 'utf8');
+
+    process.env.INIT_CWD = dir;
+    try {
+      resetPromptLoadWarnings();
+      const prompt = buildScoringPrompt(
+        [
+          {
+            index: 1,
+            title: 'A',
+            excerpt: 'B',
+            sourceName: 'C',
+            publishedAt: '2026-02-15T00:00:00.000Z'
+          }
+        ],
+        'en'
+      );
+
+      expect(prompt).toContain('EN SCORE Index 1');
+      expect(getPromptLoadWarnings()).toHaveLength(0);
+    } finally {
+      process.env.INIT_CWD = oldInitCwd;
+    }
+  });
 });

@@ -16,6 +16,24 @@ describe('prompt and schema', () => {
     expect(prompt).toContain('输出 JSON');
   });
 
+  it('renders english synthesis prompt with output language constraint', () => {
+    const prompt = buildSynthesisPrompt(
+      [
+        {
+          index: 0,
+          title: 'A',
+          link: 'https://example.com',
+          excerpt: 'B',
+          sourceName: 'C'
+        }
+      ],
+      'en'
+    );
+
+    expect(prompt).toContain('Output Language Constraint');
+    expect(prompt).toContain('language tag: en');
+  });
+
   it('validates scoring payload', () => {
     const parsed = scoreSchema.parse({
       results: [

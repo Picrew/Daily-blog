@@ -2,6 +2,16 @@ import { parseArgs } from '../../apps/runner/src/cli';
 import { applyModelOverride, assertModelProviderConfigured, toDateRange } from '../../apps/runner/src/run';
 
 describe('runner model override', () => {
+  it('parses language shortcuts and explicit tag', () => {
+    const zh = parseArgs(['digest', '--date', 'today', '-zh']);
+    const en = parseArgs(['digest', '--date', 'today', '-en']);
+    const ja = parseArgs(['digest', '--date', 'today', '--lang', 'ja']);
+
+    expect(zh.language).toBe('zh-CN');
+    expect(en.language).toBe('en');
+    expect(ja.language).toBe('ja');
+  });
+
   it('parses --model from cli args', () => {
     const args = parseArgs(['digest', '--date', 'today', '--model', 'deepseek-reasoner']);
     expect(args.model).toBe('deepseek-reasoner');

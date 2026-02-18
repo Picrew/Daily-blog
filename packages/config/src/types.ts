@@ -11,7 +11,7 @@ export interface RunConfig {
   concurrency: number;
   timeoutMs: number;
   outputDir: string;
-  language: 'zh';
+  language: string;
 }
 
 export interface RunPolicyConfig {

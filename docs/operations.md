@@ -6,7 +6,7 @@
 pnpm install
 cp .env.example .env
 # fill provider keys in .env
-pnpm --filter @daily-blog/runner digest --date today --policy config/run-policy.json --coverage-mode warn
+pnpm --filter @daily-blog/runner digest --date today -zh --policy config/run-policy.json --coverage-mode warn
 ```
 
 ## Python Backend Setup
@@ -21,7 +21,15 @@ pip install -r packages/ai-worker-py/requirements.txt
 
 ```bash
 DAILY_BLOG_PYTHON_BIN=$(pwd)/.venv/bin/python \
-pnpm --filter @daily-blog/runner digest --date today --ai-backend python --model deepseek-reasoner
+pnpm --filter @daily-blog/runner digest --date today -en --ai-backend python --model deepseek-reasoner
+```
+
+## Language Flags
+
+```bash
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 -zh
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 -en
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 --lang ja
 ```
 
 ## Backfill
@@ -41,6 +49,8 @@ pnpm --filter @daily-blog/runner digest --date today --fetch-retries 2 --max-win
 ```bash
 pnpm --filter @daily-blog/runner digest --date today --dry-run
 ```
+
+`--dry-run` checks full workflow without writing digest artifacts.
 
 ## Outputs
 

@@ -85,9 +85,12 @@ async def handle_request(state: WorkerState, payload: Dict[str, Any]) -> Dict[st
 
     if req.method == "load_prompt_template":
         key = req.params.get("key")
+        language = req.params.get("language")
         if not isinstance(key, str) or not key:
             return error_response(req.id, "invalid_params", "key is required")
-        template = load_prompt_template(key)
+        if language is not None and not isinstance(language, str):
+            return error_response(req.id, "invalid_params", "language must be a string")
+        template = load_prompt_template(key, language if isinstance(language, str) else None)
         return ok_response(req.id, {"template": template})
 
     if req.method in WRAPPED_METHODS:

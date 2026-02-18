@@ -1,41 +1,65 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { DigestItem } from '@daily-blog/core';
+import { languageFamily, normalizeLanguageTag, type DigestItem } from '@daily-blog/core';
 import type { ModelPipelineConfig } from '@daily-blog/config';
 import { z } from 'zod';
 import type { TextCompletionClient } from './clientTypes.js';
 import { buildStyleGuardPrompt } from './prompts.js';
 
-const DEFAULT_BANNED_TERMS = [
-  '颠覆性',
-  '致命',
-  '史诗级',
-  '必看',
-  '最强',
-  '最尖锐',
-  '革命性',
-  '神作',
-  '爆炸性',
-  '无敌',
-  '吊打',
-  '彻底改变',
-  '完美方案',
-  '闭眼入',
-  '值得一看',
-  '这篇文章介绍了',
-  '这篇文章讲述了',
-  '毫无疑问',
-  '绝对'
-];
+const DEFAULT_BANNED_TERMS = {
+  zh: [
+    '颠覆性',
+    '致命',
+    '史诗级',
+    '必看',
+    '最强',
+    '最尖锐',
+    '革命性',
+    '神作',
+    '爆炸性',
+    '无敌',
+    '吊打',
+    '彻底改变',
+    '完美方案',
+    '闭眼入',
+    '值得一看',
+    '这篇文章介绍了',
+    '这篇文章讲述了',
+    '毫无疑问',
+    '绝对'
+  ],
+  en: [
+    'game-changing',
+    'must-read',
+    'ultimate',
+    'best ever',
+    'killer feature',
+    'revolutionary',
+    'groundbreaking',
+    'no-brainer',
+    'perfect solution',
+    'without a doubt',
+    'obviously',
+    'you should definitely',
+    'everyone must',
+    'world-class'
+  ]
+} as const;
 
 function escapeRegExp(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function loadBannedTerms(): string[] {
+function defaultTermsFor(language: string): string[] {
+  return languageFamily(language) === 'zh' ? [...DEFAULT_BANNED_TERMS.zh] : [...DEFAULT_BANNED_TERMS.en];
+}
+
+function loadBannedTerms(language: string): string[] {
   const workspaceRoot = process.env.INIT_CWD ?? process.cwd();
-  const path = resolve(workspaceRoot, 'skills/prompt-editorial/references/banned-lexicon.zh.txt');
-  if (!existsSync(path)) return DEFAULT_BANNED_TERMS;
+  const normalized = normalizeLanguageTag(language);
+  const short = normalized.toLowerCase().split('-')[0];
+  const path = resolve(workspaceRoot, `skills/prompt-editorial/references/banned-lexicon.${short}.txt`);
+  if (!existsSync(path)) return defaultTermsFor(normalized);
 
   try {
     const content = readFileSync(path, 'utf8');
@@ -43,14 +67,24 @@ function loadBannedTerms(): string[] {
       .split(/\r?\n/)
       .map((row) => row.trim())
       .filter(Boolean);
-    if (lines.length === 0) return DEFAULT_BANNED_TERMS;
+    if (lines.length === 0) return defaultTermsFor(normalized);
     return lines;
   } catch {
-    return DEFAULT_BANNED_TERMS;
+    return defaultTermsFor(normalized);
   }
 }
 
-const HYPE_PATTERNS = loadBannedTerms().map((term) => new RegExp(escapeRegExp(term), 'g'));
+const patternCache = new Map<string, RegExp[]>();
+
+function getHypePatterns(language: string): RegExp[] {
+  const normalized = normalizeLanguageTag(language);
+  const cached = patternCache.get(normalized);
+  if (cached) return cached;
+
+  const patterns = loadBannedTerms(normalized).map((term) => new RegExp(escapeRegExp(term), 'gi'));
+  patternCache.set(normalized, patterns);
+  return patterns;
+}
 
 const rewriteSchema = z.object({
   summary: z.string().min(1),
@@ -75,17 +109,35 @@ export interface GuardResult {
   warnings: string[];
 }
 
-function containsHype(text: string): boolean {
-  return HYPE_PATTERNS.some((pattern) => {
+const CJK_CHAR_PATTERN = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/g;
+
+function countCjkChars(text: string): number {
+  return (text.match(CJK_CHAR_PATTERN) ?? []).length;
+}
+
+function violatesLanguageConstraint(text: string, language: string): boolean {
+  const family = languageFamily(language);
+  const cjkCount = countCjkChars(text);
+  const sampleLength = Math.max(text.trim().length, 1);
+
+  if (family === 'zh') {
+    return cjkCount < 2;
+  }
+
+  return cjkCount > Math.max(4, Math.floor(sampleLength * 0.15));
+}
+
+function containsHype(text: string, patterns: RegExp[]): boolean {
+  return patterns.some((pattern) => {
     pattern.lastIndex = 0;
     return pattern.test(text);
   });
 }
 
-function stripHypeWords(text: string): string {
+function stripHypeWords(text: string, patterns: RegExp[], replacement: string): string {
   let output = text;
-  for (const pattern of HYPE_PATTERNS) {
-    output = output.replace(pattern, '高关注度');
+  for (const pattern of patterns) {
+    output = output.replace(pattern, replacement);
   }
   return output;
 }
@@ -126,9 +178,10 @@ async function mapConcurrent<T, R>(
 async function rewriteItemTone(
   item: DigestItem,
   client: TextCompletionClient,
-  modelConfig: ModelPipelineConfig
+  modelConfig: ModelPipelineConfig,
+  language: string
 ): Promise<{ summary: string; reason: string; whyRead: string } | null> {
-  const prompt = buildStyleGuardPrompt(item.summary, item.reason, item.linkAnalysis.whyRead);
+  const prompt = buildStyleGuardPrompt(item.summary, item.reason, item.linkAnalysis.whyRead, language);
 
   try {
     const raw = await client.completeWithFallback(
@@ -157,14 +210,23 @@ async function rewriteItemTone(
 async function rewriteHighlightsTone(
   highlights: string,
   client: TextCompletionClient,
-  modelConfig: ModelPipelineConfig
+  modelConfig: ModelPipelineConfig,
+  language: string
 ): Promise<string | null> {
-  const prompt = `将下面的“今日看点”改写为克制、可验证、非夸张语气。\n`
-    + `要求：\n`
-    + `1. 不得使用夸张词、绝对化判断。\n`
-    + `2. 保留原意，不新增事实。\n`
-    + `3. 仅输出 JSON：{"text":"..."}。\n\n`
-    + `原文：${highlights}`;
+  const en = languageFamily(language) !== 'zh';
+  const prompt = en
+    ? `Rewrite the following daily highlights in a conservative, evidence-based tone.\n`
+      + `Requirements:\n`
+      + `1. Do not use hype terms or absolute claims.\n`
+      + `2. Keep original meaning and do not add facts.\n`
+      + `3. Output JSON only: {"text":"..."}.\n\n`
+      + `Original:\n${highlights}`
+    : `将下面的“今日看点”改写为克制、可验证、非夸张语气。\n`
+      + `要求：\n`
+      + `1. 不得使用夸张词、绝对化判断。\n`
+      + `2. 保留原意，不新增事实。\n`
+      + `3. 仅输出 JSON：{"text":"..."}。\n\n`
+      + `原文：${highlights}`;
 
   try {
     const raw = await client.completeWithFallback(
@@ -190,25 +252,31 @@ export async function applyConservativeStyleGuard(
   highlights: string,
   client: TextCompletionClient | null,
   modelConfig: ModelPipelineConfig,
-  options: { concurrency?: number } = {}
+  options: { concurrency?: number } = {},
+  language = 'zh-CN'
 ): Promise<GuardResult> {
+  const normalizedLanguage = normalizeLanguageTag(language);
+  const patterns = getHypePatterns(normalizedLanguage);
+  const replacement = languageFamily(normalizedLanguage) === 'zh' ? '高关注度' : 'high-signal';
   const warnings: string[] = [];
   let rewrittenItems = 0;
   let flaggedItems = 0;
 
   const flagged = items.map((item) => ({
     item,
-    flagged: containsHype(collectItemText(item))
+    flaggedByHype: containsHype(collectItemText(item), patterns),
+    flaggedByLanguage: violatesLanguageConstraint(collectItemText(item), normalizedLanguage)
   }));
 
-  flaggedItems = flagged.filter((row) => row.flagged).length;
+  flaggedItems = flagged.filter((row) => row.flaggedByHype || row.flaggedByLanguage).length;
   const concurrency = Math.max(1, options.concurrency ?? 1);
 
-  const guardedItems = await mapConcurrent(flagged, concurrency, async ({ item, flagged: isFlagged }) => {
+  const guardedItems = await mapConcurrent(flagged, concurrency, async ({ item, flaggedByHype, flaggedByLanguage }) => {
+    const isFlagged = flaggedByHype || flaggedByLanguage;
     if (!isFlagged) return item;
 
     if (client) {
-      const rewrite = await rewriteItemTone(item, client, modelConfig);
+      const rewrite = await rewriteItemTone(item, client, modelConfig, normalizedLanguage);
       if (rewrite) {
         rewrittenItems += 1;
         return {
@@ -226,30 +294,39 @@ export async function applyConservativeStyleGuard(
     warnings.push(`style-guard fallback sanitization for item ${item.id}`);
     return {
       ...item,
-      summary: stripHypeWords(item.summary),
-      reason: stripHypeWords(item.reason),
+      summary: stripHypeWords(item.summary, patterns, replacement),
+      reason: stripHypeWords(item.reason, patterns, replacement),
       linkAnalysis: {
         ...item.linkAnalysis,
-        whyRead: stripHypeWords(item.linkAnalysis.whyRead)
+        whyRead: stripHypeWords(item.linkAnalysis.whyRead, patterns, replacement)
       }
     };
   });
 
   let rewrittenHighlights = false;
   let guardedHighlights = highlights;
-  if (containsHype(highlights)) {
+  const highlightNeedsRewrite = containsHype(highlights, patterns)
+    || violatesLanguageConstraint(highlights, normalizedLanguage);
+  if (highlightNeedsRewrite) {
     if (client) {
-      const rewritten = await rewriteHighlightsTone(highlights, client, modelConfig);
+      const rewritten = await rewriteHighlightsTone(highlights, client, modelConfig, normalizedLanguage);
       if (rewritten) {
         guardedHighlights = rewritten;
         rewrittenHighlights = true;
       } else {
         warnings.push('style-guard fallback sanitization for highlights');
-        guardedHighlights = stripHypeWords(highlights);
+        guardedHighlights = stripHypeWords(highlights, patterns, replacement);
       }
     } else {
-      guardedHighlights = stripHypeWords(highlights);
+      guardedHighlights = stripHypeWords(highlights, patterns, replacement);
     }
+  }
+
+  if (flagged.some((row) => row.flaggedByLanguage)) {
+    warnings.push('style-guard language mismatch rewrite applied');
+  }
+  if (highlightNeedsRewrite && !containsHype(highlights, patterns)) {
+    warnings.push('style-guard highlights language mismatch rewrite applied');
   }
 
   return {

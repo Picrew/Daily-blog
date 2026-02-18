@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import {
   dedupeArticles,
   filterByWindow,
+  normalizeLanguageTag,
   selectWithQualityPolicy,
   type CategoryId,
   type DailyDigest,
@@ -41,6 +42,7 @@ export interface RunDigestOptions {
   concurrency?: number;
   timeoutMs?: number;
   outputDir?: string;
+  language?: string;
   model?: string;
   policyPath?: string;
   coverageMode?: 'warn' | 'error';
@@ -151,6 +153,7 @@ function buildDigest(
   date: string,
   rangeHours: number,
   topN: number,
+  language: string,
   sourceCount: number,
   successSourceCount: number,
   fetchedCount: number,
@@ -162,7 +165,7 @@ function buildDigest(
     date,
     rangeHours,
     topN,
-    language: 'zh',
+    language,
     highlights,
     generatedAt: new Date().toISOString(),
     stats: {
@@ -176,11 +179,18 @@ function buildDigest(
   };
 }
 
-function fallbackHighlights(items: RawArticle[]): string {
+function fallbackHighlights(items: RawArticle[], language: string): string {
+  const normalized = normalizeLanguageTag(language);
+  const en = !normalized.startsWith('zh');
+
   if (items.length === 0) {
-    return '今天没有命中时间窗口内的内容，建议扩大抓取窗口后重试。';
+    return en
+      ? 'No items matched the current window. Expand the window and run again.'
+      : '今天没有命中时间窗口内的内容，建议扩大抓取窗口后重试。';
   }
-  return '今天的入选内容以工程实践、工具演进和 AI 应用落地为主，建议先读 Top 3，再按标签深入。';
+  return en
+    ? 'Today\'s selected items focus on practical engineering work, tooling evolution, and applied AI delivery. Read the top three first, then drill down by tags.'
+    : '今天的入选内容以工程实践、工具演进和 AI 应用落地为主，建议先读 Top 3，再按标签深入。';
 }
 
 function buildOfflineDryRunArticles(sources: Awaited<ReturnType<typeof loadSources>>, now: Date): RawArticle[] {
@@ -303,8 +313,10 @@ async function runForDate(
     topN: options.topN,
     concurrency: options.concurrency,
     timeoutMs: options.timeoutMs,
-    outputDir
+    outputDir,
+    language: options.language
   });
+  const outputLanguage = normalizeLanguageTag(runConfig.language);
 
   const runPolicy = await loadRunPolicyConfig(
     options.policyPath ? resolve(workspaceRoot, options.policyPath) : resolve(workspaceRoot, 'config/run-policy.json')
@@ -328,6 +340,7 @@ async function runForDate(
     `[digest] effective models: scoring=${modelConfig.scoringModel}, summary=${modelConfig.summaryModel}, insight=${modelConfig.insightModel}`
   );
   console.log(`[digest] ai backend: ${aiBackendId}`);
+  console.log(`[digest] output language: ${outputLanguage}`);
 
   const sources = await deps.loadSources(resolve(workspaceRoot, 'feeds.override.json'));
   const refTime = endOfDate(dateArg, deps.now);
@@ -440,8 +453,8 @@ async function runForDate(
       }
     }
 
-    items = buildDryRunSynthesis(selected);
-    highlights = fallbackHighlights(recent);
+    items = buildDryRunSynthesis(selected, outputLanguage);
+    highlights = fallbackHighlights(recent, outputLanguage);
     highlightsFallbackUsed = true;
     if (qualityResult.skippedByCategoryMix > 0) {
       warnings.push(`category-mix skipped=${qualityResult.skippedByCategoryMix}`);
@@ -463,7 +476,7 @@ async function runForDate(
         synthesisConcurrency: runPolicy.ai.synthesisConcurrency,
         requestTimeoutMs: runPolicy.ai.requestTimeoutMs,
         providerLimits: runPolicy.ai.providerLimits
-      });
+      }, outputLanguage);
       scored = scoredResult.items;
       scoreBatches = scoredResult.metrics.batchCount;
       scoreDuration = nowMs() - scoreStart;
@@ -517,7 +530,7 @@ async function runForDate(
         synthesisConcurrency: runPolicy.ai.synthesisConcurrency,
         requestTimeoutMs: runPolicy.ai.requestTimeoutMs,
         providerLimits: runPolicy.ai.providerLimits
-      });
+      }, outputLanguage);
       synthDuration = nowMs() - synthStart;
       synthBatches = synthesized.metrics.batchCount;
       synthJsonRetryCount = synthesized.metrics.jsonRetryCount;
@@ -528,7 +541,7 @@ async function runForDate(
       warnings.push(...synthesized.warnings);
 
       const highlightsStartTs = nowMs();
-      const highlightsResult = await aiBackend.highlights(selected, recent, modelConfig);
+      const highlightsResult = await aiBackend.highlights(selected, recent, modelConfig, outputLanguage);
       highlightsDuration = nowMs() - highlightsStartTs;
       highlights = highlightsResult.text;
       highlightsFallbackUsed = highlightsResult.fallbackUsed;
@@ -536,7 +549,7 @@ async function runForDate(
       const styleStartTs = nowMs();
       const guarded = await aiBackend.styleGuard(items, highlights, modelConfig, {
         concurrency: runPolicy.ai.styleGuardConcurrency
-      });
+      }, outputLanguage);
       styleGuardDuration = nowMs() - styleStartTs;
 
       items = guarded.items;
@@ -559,6 +572,7 @@ async function runForDate(
     date,
     windowUsedHours,
     effectiveTopN,
+    outputLanguage,
     sources.length,
     fetched.summary.successSources,
     fetched.summary.articleCount,

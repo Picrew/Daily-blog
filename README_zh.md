@@ -1,5 +1,5 @@
 <p align="center"><b>Daily Blog（Karpathy 90）</b></p>
-<p align="center">从 90 个精选技术博客生成中文每日高信号摘要。</p>
+<p align="center">从 90 个精选技术博客生成每日高信号摘要，支持多语言输出。</p>
 <p align="center">
   <a href="README.md">English</a> |
   <a href="README_zh.md">简体中文</a>
@@ -24,7 +24,7 @@ Daily Blog 会从 Karpathy 90 源抓取文章，通过两阶段 AI 流水线筛�
 pnpm install
 cp .env.example .env
 # 在 .env 中填入真实 provider API Key
-pnpm --filter @daily-blog/runner digest --date today
+pnpm --filter @daily-blog/runner digest --date today -zh
 ```
 
 ## Python AI 后端启动（pip + venv）
@@ -47,10 +47,24 @@ pnpm --filter @daily-blog/runner digest --date today --ai-backend python
 ### 基础用法
 
 ```bash
-pnpm --filter @daily-blog/runner digest --date today
+pnpm --filter @daily-blog/runner digest --date today -zh
 pnpm --filter @daily-blog/runner digest --date 2026-02-14
 pnpm --filter @daily-blog/runner digest --from 2026-02-10 --to 2026-02-14
 ```
+
+### 语言输出
+
+```bash
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 -zh
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 -en
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 --lang ja
+```
+
+语言优先级：
+
+1. `-zh` 等价于 `--lang zh-CN`
+2. `-en` 等价于 `--lang en`
+3. `--lang <tag>` 可传任意语言标记（如 `ja`、`fr`、`de`）
 
 ### 模型覆盖（`--model`）
 
@@ -77,6 +91,8 @@ pnpm --filter @daily-blog/runner digest --date today --hours 48 --topN 12
 pnpm --filter @daily-blog/runner digest --date today --dry-run
 ```
 
+`--dry-run` 只做全链路校验，不会写入 `md/json/report/index` 文件。
+
 ## 运行策略（Run Policy）
 
 `config/run-policy.json` 用于控制质量与吞吐：
@@ -92,12 +108,17 @@ pnpm --filter @daily-blog/runner digest --date today --dry-run
 Prompt 文件位置：
 
 - `skills/prompt-editorial/references/scoring.zh.md`
+- `skills/prompt-editorial/references/scoring.en.md`
 - `skills/prompt-editorial/references/synthesis.zh.md`
+- `skills/prompt-editorial/references/synthesis.en.md`
 - `skills/prompt-editorial/references/highlights.zh.md`
+- `skills/prompt-editorial/references/highlights.en.md`
 - `skills/prompt-editorial/references/style-guard.zh.md`
+- `skills/prompt-editorial/references/style-guard.en.md`
 - `skills/prompt-editorial/references/banned-lexicon.zh.txt`
+- `skills/prompt-editorial/references/banned-lexicon.en.txt`
 
-运行时策略是“文件优先 + 内置回退”。如果文件缺失，`report.json` 会写入 warning。
+运行时策略是“文件优先 + 内置回退”。要扩展新语言，只需按同样命名新增文件（例如 `synthesis.ja.md`）。如果文件缺失，`report.json` 会写入 warning。
 
 ## 模型与环境变量
 

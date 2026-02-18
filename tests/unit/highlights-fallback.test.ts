@@ -50,10 +50,12 @@ describe('highlights fallback', () => {
         summaryModel: 'kimi-k2.5',
         insightModel: 'kimi-k2.5',
         fallbackModels: []
-      }
+      },
+      'en'
     );
 
     expect(result.fallbackUsed).toBe(true);
     expect(result.text.length).toBeGreaterThan(0);
+    expect(result.text.toLowerCase()).toContain('today');
   });
 });

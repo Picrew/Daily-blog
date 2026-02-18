@@ -48,4 +48,34 @@ describe('style guard', () => {
     expect(result.highlights).not.toContain('史诗级');
     expect(result.stats.flaggedItems).toBe(1);
   });
+
+  it('sanitizes english hype words with english lexicon', async () => {
+    const enItem: DigestItem = {
+      ...item,
+      summary: 'This is a game-changing architecture update.',
+      reason: 'A must-read and ultimate guide.',
+      linkAnalysis: {
+        ...item.linkAnalysis,
+        whyRead: 'Without a doubt, this is world-class.'
+      }
+    };
+
+    const result = await applyConservativeStyleGuard(
+      [enItem],
+      'A revolutionary trend is emerging.',
+      null,
+      {
+        scoringModel: 'deepseek-chat',
+        summaryModel: 'kimi-k2.5',
+        insightModel: 'kimi-k2.5',
+        fallbackModels: []
+      },
+      {},
+      'en'
+    );
+
+    expect(result.items[0]?.summary.toLowerCase()).not.toContain('game-changing');
+    expect(result.items[0]?.reason.toLowerCase()).not.toContain('must-read');
+    expect(result.highlights.toLowerCase()).not.toContain('revolutionary');
+  });
 });

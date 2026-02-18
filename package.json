@@ -2,7 +2,7 @@
   "name": "daily-blog",
   "version": "0.1.0",
   "private": true,
-  "description": "Daily Chinese digest from Karpathy's top 90 blogs",
+  "description": "Daily high-signal digest from Karpathy's top 90 blogs with multilingual output",
   "license": "MIT",
   "packageManager": "pnpm@9.10.0",
   "scripts": {

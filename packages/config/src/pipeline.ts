@@ -75,7 +75,7 @@ export function buildRunConfig(input: Partial<RunConfig>): RunConfig {
     concurrency: input.concurrency ?? DEFAULT_RUN_CONFIG.concurrency,
     timeoutMs: input.timeoutMs ?? DEFAULT_RUN_CONFIG.timeoutMs,
     outputDir: input.outputDir ?? DEFAULT_RUN_CONFIG.outputDir,
-    language: 'zh'
+    language: input.language ?? DEFAULT_RUN_CONFIG.language
   };
 }
 

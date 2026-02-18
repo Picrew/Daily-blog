@@ -12,6 +12,7 @@ interface CliArgs {
   concurrency?: number;
   timeoutMs?: number;
   outputDir?: string;
+  language?: string;
   model?: string;
   aiBackend?: 'ts' | 'python';
   policyPath?: string;
@@ -27,6 +28,9 @@ function printHelp(): void {
 Usage:
   pnpm --filter @daily-blog/runner digest --date today
   pnpm --filter @daily-blog/runner digest --date today --model deepseek-reasoner
+  pnpm --filter @daily-blog/runner digest --date 2026-02-16 -en
+  pnpm --filter @daily-blog/runner digest --date 2026-02-16 -zh
+  pnpm --filter @daily-blog/runner digest --date 2026-02-16 --lang ja
   pnpm --filter @daily-blog/runner digest --date today --ai-backend python --model deepseek-reasoner
   pnpm --filter @daily-blog/runner digest --date 2026-02-14
   pnpm --filter @daily-blog/runner digest --date 2026-02-14 --model deepseek-chat
@@ -39,6 +43,9 @@ Options:
   --date <today|YYYY-MM-DD>
   --from <YYYY-MM-DD>
   --to <YYYY-MM-DD>
+  --lang <code>    output language tag (e.g. zh-CN, en, ja)
+  -zh              shortcut for --lang zh-CN
+  -en              shortcut for --lang en
   --model <id>      override scoring/summary/insight models for this run
   --ai-backend <ts|python> select AI backend implementation (default ts)
   --policy <path>   run policy config path (default config/run-policy.json)
@@ -75,11 +82,20 @@ export function parseArgs(argv: string[]): CliArgs {
       out.dryRun = true;
       continue;
     }
+    if (arg === '-zh') {
+      out.language = 'zh-CN';
+      continue;
+    }
+    if (arg === '-en') {
+      out.language = 'en';
+      continue;
+    }
 
     if (!next) continue;
     if (arg === '--date') out.date = next;
     if (arg === '--from') out.from = next;
     if (arg === '--to') out.to = next;
+    if (arg === '--lang') out.language = next;
     if (arg === '--hours') out.hours = Number.parseInt(next, 10);
     if (arg === '--topN') out.topN = Number.parseInt(next, 10);
     if (arg === '--concurrency') out.concurrency = Number.parseInt(next, 10);
@@ -104,6 +120,7 @@ function toRunOptions(args: CliArgs): RunDigestOptions {
     concurrency: args.concurrency,
     timeoutMs: args.timeoutMs,
     outputDir: args.outputDir,
+    language: args.language,
     model: args.model,
     aiBackend: args.aiBackend,
     policyPath: args.policyPath,
@@ -132,8 +149,8 @@ export async function main(): Promise<void> {
   }
 
   const result = await runDigest(toRunOptions(args));
-  console.log(`[digest] 日期: ${result.digest.date}`);
-  console.log(`[digest] 入选: ${result.digest.items.length}`);
+  console.log(`[digest] date: ${result.digest.date}`);
+  console.log(`[digest] selected: ${result.digest.items.length}`);
   console.log(`[digest] JSON: ${result.files.jsonPath}`);
   console.log(`[digest] MD:   ${result.files.markdownPath}`);
   console.log(`[digest] REPORT: ${result.files.reportPath}`);

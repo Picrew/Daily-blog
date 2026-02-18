@@ -13,7 +13,7 @@ export const DEFAULT_RUN_CONFIG: RunConfig = {
   concurrency: 10,
   timeoutMs: 15000,
   outputDir: 'content/digests',
-  language: 'zh'
+  language: 'zh-CN'
 };
 
 export const DEFAULT_RUN_POLICY: RunPolicyConfig = {

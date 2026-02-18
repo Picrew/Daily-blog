@@ -1,5 +1,5 @@
 <p align="center"><b>Daily Blog (Karpathy 90)</b></p>
-<p align="center">Daily high-signal Chinese digest from 90 curated engineering blogs.</p>
+<p align="center">Daily high-signal digest from 90 curated engineering blogs, with multilingual output support.</p>
 <p align="center">
   <a href="README.md">English</a> |
   <a href="README_zh.md">简体中文</a>
@@ -24,7 +24,7 @@ The web app reads JSON artifacts and renders digest/archive/source/tag pages.
 pnpm install
 cp .env.example .env
 # fill real provider API keys in .env
-pnpm --filter @daily-blog/runner digest --date today
+pnpm --filter @daily-blog/runner digest --date today -zh
 ```
 
 ## Python AI Backend Setup (pip + venv)
@@ -47,10 +47,24 @@ pnpm --filter @daily-blog/runner digest --date today --ai-backend python
 ### Basic
 
 ```bash
-pnpm --filter @daily-blog/runner digest --date today
+pnpm --filter @daily-blog/runner digest --date today -zh
 pnpm --filter @daily-blog/runner digest --date 2026-02-14
 pnpm --filter @daily-blog/runner digest --from 2026-02-10 --to 2026-02-14
 ```
+
+### Language Output
+
+```bash
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 -zh
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 -en
+pnpm --filter @daily-blog/runner digest --date 2026-02-16 --lang ja
+```
+
+Language precedence:
+
+1. `-zh` maps to `zh-CN`
+2. `-en` maps to `en`
+3. `--lang <tag>` supports any BCP-47-like language tag (for example `ja`, `fr`, `de`)
 
 ### Model Override (`--model`)
 
@@ -77,6 +91,8 @@ pnpm --filter @daily-blog/runner digest --date today --hours 48 --topN 12
 pnpm --filter @daily-blog/runner digest --date today --dry-run
 ```
 
+`--dry-run` validates the full pipeline but does not write `md/json/report/index` files.
+
 ## Run Policy
 
 `config/run-policy.json` controls quality and throughput:
@@ -92,12 +108,17 @@ pnpm --filter @daily-blog/runner digest --date today --dry-run
 Prompt templates live in:
 
 - `skills/prompt-editorial/references/scoring.zh.md`
+- `skills/prompt-editorial/references/scoring.en.md`
 - `skills/prompt-editorial/references/synthesis.zh.md`
+- `skills/prompt-editorial/references/synthesis.en.md`
 - `skills/prompt-editorial/references/highlights.zh.md`
+- `skills/prompt-editorial/references/highlights.en.md`
 - `skills/prompt-editorial/references/style-guard.zh.md`
+- `skills/prompt-editorial/references/style-guard.en.md`
 - `skills/prompt-editorial/references/banned-lexicon.zh.txt`
+- `skills/prompt-editorial/references/banned-lexicon.en.txt`
 
-Runtime strategy is file-first with built-in fallback. Missing prompt files are recorded in `report.json` warnings.
+Runtime strategy is file-first with built-in fallback. For a new language, add files with the same key pattern (for example `synthesis.ja.md`). Missing prompt files are recorded in `report.json` warnings.
 
 ## Model and Env Configuration
 

@@ -21,23 +21,27 @@ export interface AiBackend {
   score(
     articles: RawArticle[],
     modelConfig: ModelPipelineConfig,
-    executionPolicy?: Partial<AiExecutionPolicy>
+    executionPolicy?: Partial<AiExecutionPolicy>,
+    language?: string
   ): Promise<{ items: ScoredArticle[]; metrics: ScoreMetrics }>;
   synthesize(
     articles: ScoredArticle[],
     modelConfig: ModelPipelineConfig,
-    executionPolicy?: Partial<AiExecutionPolicy>
+    executionPolicy?: Partial<AiExecutionPolicy>,
+    language?: string
   ): Promise<SynthesisResult>;
   highlights(
     items: ScoredArticle[],
     rawItems: RawArticle[],
-    modelConfig: ModelPipelineConfig
+    modelConfig: ModelPipelineConfig,
+    language?: string
   ): Promise<HighlightsResult>;
   styleGuard(
     items: DigestItem[],
     highlights: string,
     modelConfig: ModelPipelineConfig,
-    options?: { concurrency?: number }
+    options?: { concurrency?: number },
+    language?: string
   ): Promise<GuardResult>;
   close(): Promise<void>;
 }
@@ -58,34 +62,38 @@ class RuntimeAiBackend implements AiBackend {
   async score(
     articles: RawArticle[],
     modelConfig: ModelPipelineConfig,
-    executionPolicy?: Partial<AiExecutionPolicy>
+    executionPolicy?: Partial<AiExecutionPolicy>,
+    language = 'zh-CN'
   ): Promise<{ items: ScoredArticle[]; metrics: ScoreMetrics }> {
-    return scoreArticlesDetailed(articles, this.client, modelConfig, executionPolicy);
+    return scoreArticlesDetailed(articles, this.client, modelConfig, executionPolicy, language);
   }
 
   async synthesize(
     articles: ScoredArticle[],
     modelConfig: ModelPipelineConfig,
-    executionPolicy?: Partial<AiExecutionPolicy>
+    executionPolicy?: Partial<AiExecutionPolicy>,
+    language = 'zh-CN'
   ): Promise<SynthesisResult> {
-    return synthesizeItemsDetailed(articles, this.client, modelConfig, executionPolicy);
+    return synthesizeItemsDetailed(articles, this.client, modelConfig, executionPolicy, language);
   }
 
   async highlights(
     items: ScoredArticle[],
     rawItems: RawArticle[],
-    modelConfig: ModelPipelineConfig
+    modelConfig: ModelPipelineConfig,
+    language = 'zh-CN'
   ): Promise<HighlightsResult> {
-    return generateHighlightsDetailed(items, rawItems, this.client, modelConfig);
+    return generateHighlightsDetailed(items, rawItems, this.client, modelConfig, language);
   }
 
   async styleGuard(
     items: DigestItem[],
     highlights: string,
     modelConfig: ModelPipelineConfig,
-    options: { concurrency?: number } = {}
+    options: { concurrency?: number } = {},
+    language = 'zh-CN'
   ): Promise<GuardResult> {
-    return applyConservativeStyleGuard(items, highlights, this.client, modelConfig, options);
+    return applyConservativeStyleGuard(items, highlights, this.client, modelConfig, options, language);
   }
 
   async close(): Promise<void> {
